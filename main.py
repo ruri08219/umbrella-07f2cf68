@@ -85,6 +85,14 @@ def validate_entry(text):
             "no-surrounding-whitespace: entry has leading or trailing "
             "whitespace"
         )
+    # The gate counts UTF-8 text; keep the entry plain printable
+    # ASCII so the byte length always equals the character count
+    # and no invisible or non-printing code point can slip through.
+    if not text.isascii() or not text.isprintable():
+        failures.append(
+            "printable-ascii: entry contains non-ASCII or "
+            "non-printable characters"
+        )
     return failures
 
 
@@ -96,6 +104,15 @@ def check_entry():
     without touching /output.
     """
     ok = True
+    # Selection guard: the submitted entry must be Candidate A.
+    # If ENTRY is ever repointed at the runner-up by mistake, the
+    # local check fails loudly instead of shipping the wrong line.
+    if ENTRY is not CANDIDATE_A:
+        print(
+            "check FAILED: ENTRY is not the selected Candidate A",
+            file=sys.stderr,
+        )
+        ok = False
     for name, text in (("selected", ENTRY), ("runner-up", CANDIDATE_B)):
         failures = validate_entry(text)
         byte_count = len(text.encode("utf-8"))
